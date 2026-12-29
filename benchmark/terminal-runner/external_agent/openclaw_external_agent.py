@@ -436,9 +436,15 @@ def _has_affirmative_task_complete(text: str) -> bool:
         # Code spans may wrap within prose. Blank lines and quoted examples
         # end the paragraph so unmatched backticks cannot hide a later signal.
         for paragraph in _PARAGRAPH_BREAK_RE.split(segment.content):
-            # JSON permits a newline before or after the field separator.
+            if "~~" in paragraph:
+                # Keep the non-space edges of code spans next to ~~ while
+                # hiding literal tildes inside them from the strike matcher.
+                paragraph = _INLINE_CODE_RE.sub(
+                    lambda code: code[0].replace("~", "_"), paragraph
+                )
+                paragraph = _STRIKETHROUGH_RE.sub(" ", paragraph)
             prose = _INLINE_CODE_RE.sub(_inline_status_value, paragraph)
-            prose = _STRIKETHROUGH_RE.sub(" ", prose)
+            # JSON permits a newline before or after the field separator.
             for line in _FALSE_TASK_COMPLETE_RE.sub(" ", prose).splitlines():
                 if not _TASK_COMPLETE_TOKEN_RE.search(line):
                     continue
